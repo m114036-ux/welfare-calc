@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>嘉義縣 116（2027）年社福津貼併領與試算工具</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+    /* 自訂捲軸樣式 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen antialiased">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800">
+            116（2027）年基準
+          </span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            嘉義縣適用
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 tracking-tight">
+          社福津貼併領與試算工具
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500">
+          最低生活費：<strong>16,298 元</strong> ｜ 最低工資（併領上限）：<strong>30,900 元</strong>
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnReset" type="button"
+          class="px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition active:scale-95">
+          重設條件
+        </button>
+        <button id="btnCopy" type="button"
+          class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-sm transition active:scale-95">
+          複製試算摘要
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左欄：條件設定區 -->
+      <section class="lg:col-span-7 space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-6">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">輸入個案條件</h2>
+            <p class="text-xs text-slate-500 mt-0.5">點選下方項目後，右側將即時自動計算每月可領金額與互斥／不可領項目。</p>
+          </div>
+
+          <!-- 1. 低收入戶款別 -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-800 mb-2">
+              1. 低收入戶款別
+            </label>
+            <div id="lowIncomeGroup" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button type="button" data-value="none"
+                class="option-btn px-3 py-2.5 text-sm font-semibold rounded-xl border transition">
+                非低收入戶
+              </button>
+              <button type="button" data-value="type1"
+                class="option-btn px-3 py-2.5 text-sm font-semibold rounded-xl border transition">
+                第 1 款
+              </button>
+              <button type="button" data-value="type2"
+                class="option-btn px-3 py-2.5 text-sm font-semibold rounded-xl border transition">
+                第 2 款
+              </button>
+              <button type="button" data-value="type3"
+                class="option-btn px-3 py-2.5 text-sm font-semibold rounded-xl border transition">
+                第 3 款
+              </button>
+            </div>
+
+            <!-- 第 2 款自訂金額輸入 -->
+            <div id="type2CustomWrap" class="hidden mt-3 p-3 rounded-xl bg-teal-50/70 border border-teal-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-teal-900">低收入戶第 2 款家庭生活扶助費</div>
+                <div class="text-[11px] text-teal-700">預設 6,825 元／月，可依核定公文調整</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-teal-800">NT$</span>
+                <input type="number" id="type2Amount" min="0" step="1" value="6825"
+                  class="w-28 px-2.5 py-1.5 text-sm font-bold text-right bg-white border border-teal-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+            </div>
+
+            <!-- 第 2 / 3 款動態子女清單 -->
+            <div id="lowIncomeChildWrap" class="hidden mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-slate-800">低收第 2 / 3 款家庭子女清單（自動判別補助）</div>
+                  <div class="text-[11px] text-slate-500">新增子女並選擇年齡／學制，自動對應兒童（3,008）或就學（6,825）補助</div>
+                </div>
+                <button type="button" id="btnAddChild"
+                  class="shrink-0 px-3 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition">
+                  ＋ 新增子女
+                </button>
+              </div>
+              <div id="childrenListContainer" class="space-y-2">
+                <!-- JS 動態產生子女列 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 身心障礙等級 -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-800 mb-2">
+              2. 身心障礙等級
+            </label>
+            <div id="disabilityGroup" class="grid grid-cols-3 gap-2.5">
+              <button type="button" data-value="none"
+                class="option-btn px-3 py-2.5 text-sm font-semibold rounded-xl border transition">
+                無身障證明
+              </button>
+              <button type="button" data-value="mild"
+                class="option-btn px-3 py-2.5 text-sm font-semibold rounded-xl border transition">
+                輕度
+              </button>
+              <button type="button" data-value="severe"
+                class="option-btn px-3 py-2.5 text-sm font-semibold rounded-xl border transition">
+                中／重／極重度
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-2">
+              ※ 依《身心障礙者生活補助費發給辦法》第 2 條，身障生活補助可與低收入戶生活扶助併領，但個人每月政府補助合計不得超過最低工資（30,900 元）。
+            </p>
+          </div>
+
+          <!-- 3. 特殊境遇家庭扶助（引導式資格快篩精靈） -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-800 mb-2">
+              3. 特殊境遇家庭扶助（資格快篩）
+            </label>
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" id="spEnableScreener" class="mt-0.5 w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500" />
+                <div class="text-sm">
+                  <div class="font-semibold text-slate-800">評估個案是否符合「特殊境遇家庭」資格</div>
+                  <div class="text-xs text-slate-500 mt-0.5">勾選後展開快篩問答，系統自動判斷能否領取緊急生活扶助與子女津貼。</div>
+                </div>
+              </label>
+
+              <!-- 展開式快篩精靈 -->
+              <div id="spScreenerWrap" class="hidden pt-3 border-t border-slate-200 space-y-3">
+                <!-- 步驟 A：符合 7 大款項之一 -->
+                <div>
+                  <label for="spCondition" class="block text-xs font-bold text-slate-700 mb-1">
+                    (1) 是否符合《特境條例》第 4 條任一情形？
+                  </label>
+                  <select id="spCondition"
+                    class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <option value="none">尚未確認 / 不符合以下情形</option>
+                    <option value="death_missing">一、配偶死亡或失蹤達 6 個月以上</option>
+                    <option value="divorce">二、因配偶惡意遺棄或受虐而離婚</option>
+                    <option value="dv">三、家庭暴力受害</option>
+                    <option value="pregnant">四、未婚懷孕（懷胎 3 個月以上～分娩 2 個月內）</option>
+                    <option value="single_parent">五、獨自扶養 18 歲以下子女/孫子女且無力工作</option>
+                    <option value="imprisoned">六、配偶服刑 1 年以上（執行中）</option>
+                    <option value="emergency_event">七、3 個月內生活發生重大變故致經濟困難</option>
+                  </select>
+                </div>
+
+                <!-- 步驟 B：緊急生活扶助專屬檢核 -->
+                <div id="spEmergencyCheckWrap" class="hidden p-2.5 bg-white border border-teal-200/80 rounded-lg space-y-2">
+                  <div class="text-xs font-bold text-teal-900">(2) 緊急生活扶助專屬檢核（單月基準 16,298 元）</div>
+                  <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                    <input type="checkbox" id="spWithin6Months" checked class="w-3.5 h-3.5 text-teal-600 rounded border-slate-300" />
+                    <span>在「事實發生後 <strong>6 個月內</strong>」提出申請</span>
+                  </label>
+                  <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                    <input type="checkbox" id="spFirstTime" checked class="w-3.5 h-3.5 text-teal-600 rounded border-slate-300" />
+                    <span>同一事由「<strong>尚未領取過</strong>」緊急生活扶助</span>
+                  </label>
+                  <div id="spEmergencyResultBadge" class="text-[11px] font-semibold px-2 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <!-- JS 動態顯示判斷結果 -->
+                  </div>
+                </div>
+
+                <!-- 額外填寫特境子女生活津貼 -->
+                <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/70">
+                  <div>
+                    <div class="text-xs font-medium text-slate-700">額外填寫：特境子女生活津貼（3,090 元/名）</div>
+                    <div id="spChildHelpText" class="text-[11px] text-slate-500">未列入上方低收子女清單的 15 歲以下子女</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input type="number" id="spChildCount" min="0" max="10" value="0"
+                      class="w-16 px-2 py-1 text-sm text-center font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-100 disabled:text-slate-400" />
+                    <span class="text-xs text-slate-600">名</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. 其他常見津貼（與身障補助互斥項目） -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-800 mb-2">
+              4. 其他常見政府津貼（擇優／互斥檢核）
+            </label>
+            <div class="space-y-2.5">
+              <!-- 中低收老人生活津貼 -->
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60">
+                <label class="flex items-center justify-between cursor-pointer">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" id="chkOldAllowance" class="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500" />
+                    <span class="text-sm font-medium text-slate-800">中低收入老人生活津貼</span>
+                  </div>
+                  <span class="text-xs font-semibold text-slate-500">預設 10,286 元</span>
+                </label>
+                <div id="oldAllowanceCustomWrap" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 flex items-center justify-between gap-2">
+                  <span class="text-xs text-slate-600">可切換全額（10,286）或半額（5,142）：</span>
+                  <select id="oldAllowanceAmount"
+                    class="px-2 py-1 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <option value="10286">10,286 元（未達 1.5 倍）</option>
+                    <option value="5142">5,142 元（1.5～2.5 倍）</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- 老農津貼 -->
+              <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <input type="checkbox" id="chkFarmer" class="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500" />
+                  <span class="text-sm font-medium text-slate-800">老農津貼（老年農民福利津貼）</span>
+                </div>
+                <span class="text-xs font-semibold text-slate-500">8,110 元</span>
+              </label>
+
+              <!-- 國保老年基本保證年金 -->
+              <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <input type="checkbox" id="chkNatPension" class="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500" />
+                  <span class="text-sm font-medium text-slate-800">國民年金老年基本保證年金</span>
+                </div>
+                <span class="text-xs font-semibold text-slate-500">4,049 元</span>
+              </label>
+
+              <!-- 行政院弱勢生活補助加發 -->
+              <label class="flex items-center justify-between p-3 rounded-xl border border-amber-200 bg-amber-50/60 cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <input type="checkbox" id="chkBonus2026" checked class="w-4 h-4 text-amber-600 rounded border-amber-300 focus:ring-amber-500" />
+                  <div>
+                    <div class="text-sm font-semibold text-amber-900">納入行政院弱勢生活補助加發（至 2027 年 1 月）</div>
+                    <div class="text-[11px] text-amber-700">低收 +1,000 元／身障 +500 元，同時符合擇高發放 1,000 元</div>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右欄：試算結果區 -->
+      <aside class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+        <!-- 總金額卡片 -->
+        <div class="bg-gradient-to-br from-teal-700 to-emerald-800 text-white rounded-2xl shadow-md p-6">
+          <div class="text-xs font-semibold uppercase tracking-wider text-teal-100">
+            每月預估可領總額
+          </div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span class="text-3xl sm:text-4xl font-extrabold tracking-tight" id="totalAmountDisplay">NT$ 0</span>
+            <span class="text-sm font-medium text-teal-100">/ 月</span>
+          </div>
+          <div class="mt-4 pt-3 border-t border-white/20 flex items-center justify-between text-xs text-teal-50">
+            <span>個人津貼上限檢核（最低工資）</span>
+            <span id="capStatusBadge" class="font-bold px-2 py-0.5 rounded-full bg-white/20">
+              未超額
+            </span>
+          </div>
+        </div>
+
+        <!-- 可領取明細 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              可領取項目明細
+            </h3>
+            <span id="payableCount" class="text-xs font-semibold text-slate-500">0 項</span>
+          </div>
+          <div id="payableList" class="space-y-2.5 text-sm">
+            <!-- JS 動態產生 -->
+          </div>
+        </div>
+
+        <!-- 不可重複領取 / 被排擠項目 -->
+        <div class="bg-white rounded-2xl border border-rose-200/80 shadow-sm p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-rose-100 pb-2">
+            <h3 class="text-sm font-bold text-rose-900 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              不可領取／被排擠項目
+            </h3>
+            <span id="excludedCount" class="text-xs font-semibold text-rose-500">0 項</span>
+          </div>
+          <div id="excludedList" class="space-y-2.5 text-sm">
+            <!-- JS 動態產生 -->
+          </div>
+        </div>
+
+        <!-- 免責聲明 -->
+        <div class="text-[11px] text-slate-500 leading-relaxed px-1">
+          ※ 本試算僅供實務初篩參考，實際核發金額與併領資格仍應以嘉義縣政府社會局及各鄉鎮市公所審核結果為準。
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- 複製成功 Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg">
+    已複製試算摘要到剪貼簿！
+  </div>
+
+  <script>
+    // =========================================================================
+    // 法規與金額設定區（未來年度調整時，只需修改此處數字即可）
+    // 基準：嘉義縣 116（2027）年公告標準
+    // =========================================================================
+    const DATA = {
+      yearLabel: '116（2027）年',
+      minLivingExpense: 16298,   // 臺灣省（含嘉義縣）116年最低生活費
+      minWageCap: 30900,         // 116年最低工資（個人政府補助/津貼合計上限）
+      lowIncome: {
+        type1Amount: 11850,      // 低收第 1 款每人每月生活扶助費（參考標準）
+        type2Default: 6825,      // 低收第 2 款家庭生活扶助費預設值
+        childAllowance: 3008,    // 低收第 2/3 款兒童生活補助（15 歲以下）
+        studentAllowance: 6825   // 低收第 2/3 款就學生活補助（高中職以上在學）
+      },
+      disability: {
+        lowIncomeSevere: 9485,   // 低收極重/重/中度身障生活補助
+        lowIncomeMild: 5437,     // 低收輕度身障生活補助
+        generalSevere: 5437,     // 非低收極重/重/中度身障生活補助
+        generalMild: 4049        // 非低收輕度身障生活補助
+      },
+      specialFamily: {
+        emergencyBase: 16298,    // 特境緊急生活扶助（最低生活費 1 倍）
+        childAllowance: 3090     // 特境子女生活津貼（最低工資 1/10）
+      },
+      otherAllowances: {
+        oldDefault: 10286,
+        farmer: 8110,
+        natPension: 4049
+      },
+      bonus2026: {
+        lowIncome: 1000,
+        disability: 500
+      }
+    };
+
+    // 子女年齡／學制選項（用於自動判別低收兒童或就學補助）
+    const CHILD_STAGES = [
+      { id: 'preschool', label: '學齡前（未滿 6 歲）', category: 'child', amount: DATA.lowIncome.childAllowance, tag: '兒童生活補助' },
+      { id: 'elementary', label: '國小／國中（未滿 15 歲）', category: 'child', amount: DATA.lowIncome.childAllowance, tag: '兒童生活補助' },
+      { id: 'highschool', label: '高中／高職（在學中）', category: 'student', amount: DATA.lowIncome.studentAllowance, tag: '就學生活補助' },
+      { id: 'college', label: '大專校院（25 歲以下在學）', category: 'student', amount: DATA.lowIncome.studentAllowance, tag: '就學生活補助' },
+      { id: 'other', label: '15 歲以上未就學／其他', category: 'none', amount: 0, tag: '不適用補助' }
+    ];
+
+    // 目前介面狀態
+    const state = {
+      lowIncomeType: 'type2',    // 'none' | 'type1' | 'type2' | 'type3'
+      type2Amount: DATA.lowIncome.type2Default,
+      children: [],              // [{ id, stageId }]
+      disabilityLevel: 'severe', // 'none' | 'mild' | 'severe'
+      spEnableScreener: false,   // 是否開啟特境資格快篩
+      spCondition: 'none',       // 第 4 條 7 款情形
+      spWithin6Months: true,     // 是否於事實發生 6 個月內
+      spFirstTime: true,         // 同一事由是否未曾領取
+      spChildCount: 0,
+      chkOldAllowance: false,
+      oldAllowanceAmount: DATA.otherAllowances.oldDefault,
+      chkFarmer: false,
+      chkNatPension: false,
+      chkBonus2026: true
+    };
+
+    let lastSummaryText = '';
+
+    // DOM 元素快取
+    const el = {
+      lowIncomeGroup: document.getElementById('lowIncomeGroup'),
+      type2CustomWrap: document.getElementById('type2CustomWrap'),
+      type2Amount: document.getElementById('type2Amount'),
+      lowIncomeChildWrap: document.getElementById('lowIncomeChildWrap'),
+      btnAddChild: document.getElementById('btnAddChild'),
+      childrenListContainer: document.getElementById('childrenListContainer'),
+      disabilityGroup: document.getElementById('disabilityGroup'),
+      spEnableScreener: document.getElementById('spEnableScreener'),
+      spScreenerWrap: document.getElementById('spScreenerWrap'),
+      spCondition: document.getElementById('spCondition'),
+      spEmergencyCheckWrap: document.getElementById('spEmergencyCheckWrap'),
+      spWithin6Months: document.getElementById('spWithin6Months'),
+      spFirstTime: document.getElementById('spFirstTime'),
+      spEmergencyResultBadge: document.getElementById('spEmergencyResultBadge'),
+      spChildCount: document.getElementById('spChildCount'),
+      spChildHelpText: document.getElementById('spChildHelpText'),
+      chkOldAllowance: document.getElementById('chkOldAllowance'),
+      oldAllowanceCustomWrap: document.getElementById('oldAllowanceCustomWrap'),
+      oldAllowanceAmount: document.getElementById('oldAllowanceAmount'),
+      chkFarmer: document.getElementById('chkFarmer'),
+      chkNatPension: document.getElementById('chkNatPension'),
+      chkBonus2026: document.getElementById('chkBonus2026'),
+      totalAmountDisplay: document.getElementById('totalAmountDisplay'),
+      capStatusBadge: document.getElementById('capStatusBadge'),
+      payableCount: document.getElementById('payableCount'),
+      payableList: document.getElementById('payableList'),
+      excludedCount: document.getElementById('excludedCount'),
+      excludedList: document.getElementById('excludedList'),
+      btnReset: document.getElementById('btnReset'),
+      btnCopy: document.getElementById('btnCopy'),
+      toast: document.getElementById('toast')
+    };
+
+    const fmt = (n) => n.toLocaleString('zh-TW');
+
+    // 更新按鈕群組與動態區塊顯示
+    function updateButtonGroupUI() {
+      el.lowIncomeGroup.querySelectorAll('.option-btn').forEach(btn => {
+        const active = btn.dataset.value === state.lowIncomeType;
+        btn.className = active
+          ? 'option-btn px-3 py-2.5 text-sm font-bold rounded-xl border border-teal-600 bg-teal-600 text-white shadow-sm transition'
+          : 'option-btn px-3 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition';
+      });
+
+      el.disabilityGroup.querySelectorAll('.option-btn').forEach(btn => {
+        const active = btn.dataset.value === state.disabilityLevel;
+        btn.className = active
+          ? 'option-btn px-3 py-2.5 text-sm font-bold rounded-xl border border-teal-600 bg-teal-600 text-white shadow-sm transition'
+          : 'option-btn px-3 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition';
+      });
+
+      el.type2CustomWrap.classList.toggle('hidden', state.lowIncomeType !== 'type2');
+      el.lowIncomeChildWrap.classList.toggle('hidden', !(state.lowIncomeType === 'type2' || state.lowIncomeType === 'type3'));
+      el.spScreenerWrap.classList.toggle('hidden', !state.spEnableScreener);
+      el.spEmergencyCheckWrap.classList.toggle('hidden', !(state.spEnableScreener && state.spCondition !== 'none'));
+      el.oldAllowanceCustomWrap.classList.toggle('hidden', !state.chkOldAllowance);
+
+      // 特境第 4、7 款依條例第 7 條不適用子女生活津貼，停用額外填寫欄位並提示
+      const isSpChildBlocked = state.spEnableScreener && ['pregnant', 'emergency_event'].includes(state.spCondition);
+      el.spChildCount.disabled = isSpChildBlocked;
+      if (isSpChildBlocked) {
+        el.spChildHelpText.textContent = '依特境條例第 7 條，第 4 款與第 7 款不適用子女生活津貼。';
+        el.spChildHelpText.className = 'text-[11px] font-semibold text-rose-600';
+      } else {
+        el.spChildHelpText.textContent = '未列入上方低收子女清單的 15 歲以下子女';
+        el.spChildHelpText.className = 'text-[11px] text-slate-500';
+      }
+    }
+
+    // 繪製動態子女清單
+    function renderChildrenList() {
+      el.childrenListContainer.innerHTML = '';
+      if (state.children.length === 0) {
+        el.childrenListContainer.innerHTML = `
+          <div class="text-xs text-slate-400 italic py-2 text-center border border-dashed border-slate-300 rounded-lg bg-white/60">
+            尚未新增子女。如有符合資格的子女，請點擊上方「＋ 新增子女」。
+          </div>
+        `;
+        return;
+      }
+
+      state.children.forEach((child, idx) => {
+        const stage = CHILD_STAGES.find(s => s.id === child.stageId) || CHILD_STAGES[0];
+        const row = document.createElement('div');
+        row.className = 'flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 bg-white border border-slate-200 rounded-lg';
+
+        const optionsHtml = CHILD_STAGES.map(s =>
+          `<option value="${s.id}" ${s.id === child.stageId ? 'selected' : ''}>${s.label}</option>`
+        ).join('');
+
+        const badgeColor = stage.category === 'student'
+          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+          : stage.category === 'child'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-slate-100 text-slate-500 border-slate-200';
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2 flex-1 min-w-0">
+            <span class="text-xs font-bold text-slate-500 w-10 shrink-0">第 ${idx + 1} 名</span>
+            <select data-child-id="${child.id}" class="child-stage-select flex-1 min-w-0 px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+              ${optionsHtml}
+            </select>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-2">
+            <span class="text-[11px] font-semibold px-2 py-1 rounded border ${badgeColor}">
+              ${stage.tag} $${fmt(stage.amount)}
+            </span>
+            <button type="button" data-remove-id="${child.id}" class="btn-remove-child px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition">
+              刪除
+            </button>
+          </div>
+        `;
+        el.childrenListContainer.appendChild(row);
+      });
+
+      el.childrenListContainer.querySelectorAll('.child-stage-select').forEach(sel => {
+        sel.addEventListener('change', (e) => {
+          const target = state.children.find(c => c.id === e.target.dataset.childId);
+          if (target) {
+            target.stageId = e.target.value;
+            renderChildrenList();
+            calculate();
+          }
+        });
+      });
+
+      el.childrenListContainer.querySelectorAll('.btn-remove-child').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          state.children = state.children.filter(c => c.id !== e.target.dataset.removeId);
+          renderChildrenList();
+          calculate();
+        });
+      });
+    }
+
+    // 核心計算邏輯
+    function calculate() {
+      const payable = [];
+      const excluded = [];
+      const isLowIncome = state.lowIncomeType !== 'none';
+      let lowIncomeLivingAmount = 0;
+
+      // 1. 低收入戶生活扶助
+      if (state.lowIncomeType === 'type1') {
+        lowIncomeLivingAmount = DATA.lowIncome.type1Amount;
+        payable.push({
+          name: '低收入戶第 1 款家庭生活扶助',
+          amount: lowIncomeLivingAmount,
+          note: '全戶均無工作能力，每人每月發給。',
+          countsTowardCap: true
+        });
+      } else if (state.lowIncomeType === 'type2') {
+        lowIncomeLivingAmount = Math.max(0, parseInt(state.type2Amount, 10) || 0);
+        payable.push({
+          name: '低收入戶第 2 款家庭生活扶助',
+          amount: lowIncomeLivingAmount,
+          note: '可與身心障礙者生活補助併領（受最低工資上限限制）。',
+          countsTowardCap: true
+        });
+      } else if (state.lowIncomeType === 'type3') {
+        excluded.push({
+          name: '低收入戶第 3 款家庭生活扶助',
+          originalAmount: 0,
+          reason: '第 3 款無發給家庭生活扶助費，但仍具列冊低收資格（可領低收額度身障補助／兒童與就學補助）。'
+        });
+      }
+
+      // 動態子女清單計算（第 2 / 3 款）
+      const isSpQualified = state.spEnableScreener && state.spCondition !== 'none';
+      const isSpChildEligible = isSpQualified && !['pregnant', 'emergency_event'].includes(state.spCondition);
+
+      if (state.lowIncomeType === 'type2' || state.lowIncomeType === 'type3') {
+        let liChildCount = 0;
+        let liStudentCount = 0;
+        state.children.forEach(c => {
+          const st = CHILD_STAGES.find(s => s.id === c.stageId);
+          if (!st) return;
+          if (st.category === 'child') liChildCount++;
+          else if (st.category === 'student') liStudentCount++;
+        });
+
+        if (liChildCount > 0) {
+          payable.push({
+            name: `低收入戶兒童生活補助（${liChildCount} 名）`,
+            amount: DATA.lowIncome.childAllowance * liChildCount,
+            note: `15 歲以下兒童每名 ${fmt(DATA.lowIncome.childAllowance)} 元／月。`,
+            countsTowardCap: false
+          });
+
+          // 若通過特境快篩（且符合第 7 條規定的第 1、2、3、5、6 款），自動比對特境子女津貼差額
+          if (isSpChildEligible) {
+            const spAmt = DATA.specialFamily.childAllowance;
+            const liAmt = DATA.lowIncome.childAllowance;
+            const diffPerChild = spAmt - liAmt;
+            if (diffPerChild > 0) {
+              payable.push({
+                name: `特境子女生活津貼差額（${liChildCount} 名）`,
+                amount: diffPerChild * liChildCount,
+                note: `特境 ${fmt(spAmt)} 元 − 低收兒童 ${fmt(liAmt)} 元 = 每名補差額 ${fmt(diffPerChild)} 元。`,
+                countsTowardCap: false
+              });
+              excluded.push({
+                name: `特境子女生活津貼重複部分（${liChildCount} 名）`,
+                originalAmount: liAmt * liChildCount,
+                reason: '已領有低收入戶兒童生活補助，依《特境條例》第 5 條僅補助差額。'
+              });
+            }
+          } else if (isSpQualified && !isSpChildEligible) {
+            excluded.push({
+              name: `特境子女生活津貼（${liChildCount} 名）`,
+              originalAmount: DATA.specialFamily.childAllowance * liChildCount,
+              reason: '依《特殊境遇家庭扶助條例》第 7 條規定，第 4 款（未婚懷孕）與第 7 款（重大變故）不適用子女生活津貼。'
+            });
+          }
+        }
+
+        if (liStudentCount > 0) {
+          payable.push({
+            name: `低收入戶就學生活補助（${liStudentCount} 名）`,
+            amount: DATA.lowIncome.studentAllowance * liStudentCount,
+            note: `高中職以上在學每名 ${fmt(DATA.lowIncome.studentAllowance)} 元／月。`,
+            countsTowardCap: false
+          });
+        }
+      }
+
+      // 2. 身心障礙者生活補助 & 互斥津貼（老人/老農/國保）擇優判斷
+      let disAmount = 0;
+      let disLabel = '';
+      if (state.disabilityLevel === 'severe') {
+        disAmount = isLowIncome ? DATA.disability.lowIncomeSevere : DATA.disability.generalSevere;
+        disLabel = `身心障礙者生活補助（${isLowIncome ? '低收' : '非低收'}・中重極重度）`;
+      } else if (state.disabilityLevel === 'mild') {
+        disAmount = isLowIncome ? DATA.disability.lowIncomeMild : DATA.disability.generalMild;
+        disLabel = `身心障礙者生活補助（${isLowIncome ? '低收' : '非低收'}・輕度）`;
+      }
+
+      const competing = [];
+      if (disAmount > 0) {
+        competing.push({ name: disLabel, amount: disAmount, type: 'disability' });
+      }
+      if (state.chkOldAllowance) {
+        competing.push({
+          name: '中低收入老人生活津貼',
+          amount: Math.max(0, parseInt(state.oldAllowanceAmount, 10) || DATA.otherAllowances.oldDefault),
+          type: 'other'
+        });
+      }
+      if (state.chkFarmer) {
+        competing.push({ name: '老農津貼', amount: DATA.otherAllowances.farmer, type: 'other' });
+      }
+      if (state.chkNatPension) {
+        competing.push({ name: '國民年金老年基本保證年金', amount: DATA.otherAllowances.natPension, type: 'other' });
+      }
+
+      let disabilityApproved = false;
+      if (competing.length > 0) {
+        competing.sort((a, b) => b.amount - a.amount);
+        const winner = competing[0];
+        if (winner.type === 'disability') disabilityApproved = true;
+        payable.push({
+          name: winner.name,
+          amount: winner.amount,
+          note: competing.length > 1
+            ? '與其他互斥津貼比較後，系統自動擇優採計金額最高者。'
+            : (winner.type === 'disability' && isLowIncome ? '依《發給辦法》第 2 條，可與低收生活扶助併領。' : '符合單一申請資格。'),
+          countsTowardCap: true
+        });
+        competing.slice(1).forEach(loser => {
+          excluded.push({
+            name: loser.name,
+            originalAmount: loser.amount,
+            reason: `與「${winner.name}（${fmt(winner.amount)} 元）」互斥，依規定僅能擇優領取一項。`
+          });
+        });
+      }
+
+      // 3. 特殊境遇家庭：緊急生活扶助（由快篩精靈自動判斷資格、時效與次數）
+      if (isSpQualified) {
+        const spBase = DATA.specialFamily.emergencyBase;
+        if (!state.spWithin6Months) {
+          el.spEmergencyResultBadge.className = 'text-[11px] font-semibold px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200';
+          el.spEmergencyResultBadge.textContent = '✕ 判斷結果：已逾事實發生後 6 個月申請期限，不符合緊急生活扶助資格。';
+          excluded.push({
+            name: '特境家庭緊急生活扶助',
+            originalAmount: spBase,
+            reason: '已逾《特殊境遇家庭扶助條例》第 6 條規定之「事實發生後 6 個月內」申請期限。'
+          });
+        } else if (!state.spFirstTime) {
+          el.spEmergencyResultBadge.className = 'text-[11px] font-semibold px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200';
+          el.spEmergencyResultBadge.textContent = '✕ 判斷結果：同一事由已領取過，不符合重複申請資格。';
+          excluded.push({
+            name: '特境家庭緊急生活扶助',
+            originalAmount: spBase,
+            reason: '依《特殊境遇家庭扶助條例》第 6 條規定，同一個案同一事由以補助一次為限。'
+          });
+        } else {
+          el.spEmergencyResultBadge.className = 'text-[11px] font-semibold px-2 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200';
+          el.spEmergencyResultBadge.textContent = '✓ 判斷結果：符合緊急生活扶助資格！已自動納入右側試算（若與低收重複將僅補差額）。';
+          if (lowIncomeLivingAmount > 0) {
+            const diff = spBase - lowIncomeLivingAmount;
+            if (diff > 0) {
+              payable.push({
+                name: '特境家庭緊急生活扶助（補差額）',
+                amount: diff,
+                note: `基準 ${fmt(spBase)} 元 − 已領低收生活扶助 ${fmt(lowIncomeLivingAmount)} 元。`,
+                countsTowardCap: true
+              });
+              excluded.push({
+                name: '特境家庭緊急生活扶助（重複扣除部分）',
+                originalAmount: lowIncomeLivingAmount,
+                reason: '依《特境條例》第 5 條，與低收生活扶助不得重複，僅補發差額。'
+              });
+            } else {
+              excluded.push({
+                name: '特境家庭緊急生活扶助',
+                originalAmount: spBase,
+                reason: '已領取之低收入戶生活扶助高於特境緊急生活扶助基準，無差額可補。'
+              });
+            }
+          } else {
+            payable.push({
+              name: '特境家庭緊急生活扶助（單月基準）',
+              amount: spBase,
+              note: '按最低生活費 1 倍核發（原則補助 3 個月，同一事由以一次為限）。',
+              countsTowardCap: true
+            });
+          }
+        }
+      }
+
+      // 額外填寫之特境子女生活津貼（僅第 1、2、3、5、6 款符合資格，排除第 4 款與第 7 款）
+      const spChildCnt = isSpQualified ? Math.max(0, parseInt(state.spChildCount, 10) || 0) : 0;
+      if (spChildCnt > 0 && !isSpChildEligible) {
+        excluded.push({
+          name: `額外填寫：特境子女生活津貼（${spChildCnt} 名）`,
+          originalAmount: DATA.specialFamily.childAllowance * spChildCnt,
+          reason: '依《特殊境遇家庭扶助條例》第 7 條規定，僅第 1、2、3、5、6 款可申請子女生活津貼（第 4 款未婚懷孕、第 7 款重大變故不適用）。'
+        });
+      } else if (spChildCnt > 0 && isSpChildEligible) {
+        payable.push({
+          name: `特境子女生活津貼（${spChildCnt} 名）`,
+          amount: DATA.specialFamily.childAllowance * spChildCnt,
+          note: `每名每月按最低工資 1/10（${fmt(DATA.specialFamily.childAllowance)} 元）計算。`,
+          countsTowardCap: false
+        });
+      }
+
+      // 4. 行政院弱勢生活補助加發（至 2027 年 1 月）
+      if (state.chkBonus2026) {
+        if (isLowIncome && disabilityApproved) {
+          payable.push({
+            name: '行政院弱勢生活補助加發（低收）',
+            amount: DATA.bonus2026.lowIncome,
+            note: '同時符合低收(+1,000)與身障(+500)加發資格，擇高發放 1,000 元。',
+            countsTowardCap: false
+          });
+          excluded.push({
+            name: '行政院弱勢生活補助加發（身障）',
+            originalAmount: DATA.bonus2026.disability,
+            reason: '同時符合兩種加發資格者，僅擇高領取低收加發 1,000 元。'
+          });
+        } else if (isLowIncome) {
+          payable.push({
+            name: '行政院弱勢生活補助加發（低收）',
+            amount: DATA.bonus2026.lowIncome,
+            note: '政策加發措施（2026 年 1 月至 2027 年 1 月）。',
+            countsTowardCap: false
+          });
+        } else if (disabilityApproved) {
+          payable.push({
+            name: '行政院弱勢生活補助加發（身障）',
+            amount: DATA.bonus2026.disability,
+            note: '政策加發措施（2026 年 1 月至 2027 年 1 月）。',
+            countsTowardCap: false
+          });
+        }
+      }
+
+      // 5. 最低工資合計上限檢核（30,900 元）
+      const capItemsSum = payable.filter(i => i.countsTowardCap).reduce((sum, i) => sum + i.amount, 0);
+      const nonCapItemsSum = payable.filter(i => !i.countsTowardCap).reduce((sum, i) => sum + i.amount, 0);
+      let finalTotal = capItemsSum + nonCapItemsSum;
+
+      if (capItemsSum > DATA.minWageCap) {
+        const overflow = capItemsSum - DATA.minWageCap;
+        finalTotal = DATA.minWageCap + nonCapItemsSum;
+        excluded.push({
+          name: '超過最低工資上限扣除額',
+          originalAmount: overflow,
+          reason: `個人生活類補助合計 ${fmt(capItemsSum)} 元，超過 116 年最低工資上限 ${fmt(DATA.minWageCap)} 元。`
+        });
+        el.capStatusBadge.className = 'font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white';
+        el.capStatusBadge.textContent = `已超額（扣 ${fmt(overflow)} 元）`;
+      } else {
+        el.capStatusBadge.className = 'font-bold px-2 py-0.5 rounded-full bg-white/20 text-white';
+        el.capStatusBadge.textContent = `${fmt(capItemsSum)} / ${fmt(DATA.minWageCap)} 元`;
+      }
+
+      // 6. 渲染結果畫面
+      el.totalAmountDisplay.textContent = `NT$ ${fmt(finalTotal)}`;
+      el.payableCount.textContent = `${payable.length} 項`;
+      el.excludedCount.textContent = `${excluded.length} 項`;
+
+      el.payableList.innerHTML = payable.length === 0
+        ? '<div class="text-xs text-slate-400 py-2">目前條件下無可領取項目。</div>'
+        : payable.map(item => `
+          <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-semibold text-slate-800">${item.name}</div>
+              <div class="font-bold text-emerald-700 shrink-0">+$${fmt(item.amount)}</div>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">${item.note}</div>
+          </div>
+        `).join('');
+
+      el.excludedList.innerHTML = excluded.length === 0
+        ? '<div class="text-xs text-slate-400 py-2">目前無互斥或不可領取項目。</div>'
+        : excluded.map(item => `
+          <div class="p-3 rounded-xl bg-rose-50/60 border border-rose-200/70">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-semibold text-rose-900">${item.name}</div>
+              <div class="font-bold text-rose-600 line-through shrink-0">$${fmt(item.originalAmount)}</div>
+            </div>
+            <div class="text-[11px] text-rose-700 mt-1">${item.reason}</div>
+          </div>
+        `).join('');
+
+      // 建立複製用文字摘要
+      const lines = [
+        `【嘉義縣 ${DATA.yearLabel} 社福津貼試算摘要】`,
+        `每月預估可領總額：NT$ ${fmt(finalTotal)}`,
+        `--- 可領取明細 ---`,
+        ...payable.map(i => `• ${i.name}：$${fmt(i.amount)}`),
+        ...(excluded.length ? [`--- 不可領取／被排擠項目 ---`, ...excluded.map(i => `• ${i.name}（原 $${fmt(i.originalAmount)}）：${i.reason}`)] : [])
+      ];
+      lastSummaryText = lines.join('\n');
+    }
+
+    // 事件監聽綁定
+    el.lowIncomeGroup.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.lowIncomeType = btn.dataset.value;
+        updateButtonGroupUI();
+        calculate();
+      });
+    });
+
+    el.disabilityGroup.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.disabilityLevel = btn.dataset.value;
+        updateButtonGroupUI();
+        calculate();
+      });
+    });
+
+    el.type2Amount.addEventListener('input', (e) => {
+      state.type2Amount = e.target.value;
+      calculate();
+    });
+
+    el.btnAddChild.addEventListener('click', () => {
+      state.children.push({
+        id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        stageId: 'elementary'
+      });
+      renderChildrenList();
+      calculate();
+    });
+
+    el.spEnableScreener.addEventListener('change', (e) => {
+      state.spEnableScreener = e.target.checked;
+      updateButtonGroupUI();
+      calculate();
+    });
+
+    el.spCondition.addEventListener('change', (e) => {
+      state.spCondition = e.target.value;
+      updateButtonGroupUI();
+      calculate();
+    });
+
+    el.spWithin6Months.addEventListener('change', (e) => {
+      state.spWithin6Months = e.target.checked;
+      calculate();
+    });
+
+    el.spFirstTime.addEventListener('change', (e) => {
+      state.spFirstTime = e.target.checked;
+      calculate();
+    });
+
+    el.spChildCount.addEventListener('input', (e) => {
+      state.spChildCount = e.target.value;
+      calculate();
+    });
+
+    el.chkOldAllowance.addEventListener('change', (e) => {
+      state.chkOldAllowance = e.target.checked;
+      updateButtonGroupUI();
+      calculate();
+    });
+
+    el.oldAllowanceAmount.addEventListener('change', (e) => {
+      state.oldAllowanceAmount = e.target.value;
+      calculate();
+    });
+
+    el.chkFarmer.addEventListener('change', (e) => {
+      state.chkFarmer = e.target.checked;
+      calculate();
+    });
+
+    el.chkNatPension.addEventListener('change', (e) => {
+      state.chkNatPension = e.target.checked;
+      calculate();
+    });
+
+    el.chkBonus2026.addEventListener('change', (e) => {
+      state.chkBonus2026 = e.target.checked;
+      calculate();
+    });
+
+    el.btnReset.addEventListener('click', () => {
+      state.lowIncomeType = 'none';
+      state.type2Amount = DATA.lowIncome.type2Default;
+      state.children = [];
+      state.disabilityLevel = 'none';
+      state.spEnableScreener = false;
+      state.spCondition = 'none';
+      state.spWithin6Months = true;
+      state.spFirstTime = true;
+      state.spChildCount = 0;
+      state.chkOldAllowance = false;
+      state.oldAllowanceAmount = DATA.otherAllowances.oldDefault;
+      state.chkFarmer = false;
+      state.chkNatPension = false;
+      state.chkBonus2026 = true;
+
+      el.type2Amount.value = state.type2Amount;
+      el.spEnableScreener.checked = false;
+      el.spCondition.value = 'none';
+      el.spWithin6Months.checked = true;
+      el.spFirstTime.checked = true;
+      el.spChildCount.value = 0;
+      el.chkOldAllowance.checked = false;
+      el.oldAllowanceAmount.value = state.oldAllowanceAmount;
+      el.chkFarmer.checked = false;
+      el.chkNatPension.checked = false;
+      el.chkBonus2026.checked = true;
+
+      renderChildrenList();
+      updateButtonGroupUI();
+      calculate();
+    });
+
+    el.btnCopy.addEventListener('click', () => {
+      const ta = document.createElement('textarea');
+      ta.value = lastSummaryText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      el.toast.classList.remove('hidden');
+      setTimeout(() => el.toast.classList.add('hidden'), 2200);
+    });
+
+    // 初始化
+    renderChildrenList();
+    updateButtonGroupUI();
+    calculate();
+  </script>
+</body>
+</html>
